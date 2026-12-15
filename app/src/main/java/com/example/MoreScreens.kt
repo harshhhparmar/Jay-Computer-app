@@ -38,7 +38,9 @@ fun InquiryScreen() {
     var message by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    val isScrolled = scrollBehavior.state.overlappedFraction > 0.01f
+    val isScrolled by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+    }
     val elevation by animateDpAsState(
         targetValue = if (isScrolled) 4.dp else 0.dp,
         label = "TopAppBarElevation"
@@ -47,6 +49,7 @@ fun InquiryScreen() {
     SystemBarsColorEffect(backgroundColor = MaterialTheme.colorScheme.primary)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
@@ -161,7 +164,9 @@ fun InquiryScreen() {
 fun AboutScreen() {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    val isScrolled = scrollBehavior.state.overlappedFraction > 0.01f
+    val isScrolled by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+    }
     val elevation by animateDpAsState(
         targetValue = if (isScrolled) 4.dp else 0.dp,
         label = "TopAppBarElevation"
@@ -170,6 +175,7 @@ fun AboutScreen() {
     SystemBarsColorEffect(backgroundColor = MaterialTheme.colorScheme.primary)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
@@ -227,14 +233,12 @@ fun AboutScreen() {
 
 @Composable
 fun ContactRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String, onClick: (() -> Unit)?) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.bounceClick { onClick() } else Modifier),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    ) {
+    val view = LocalView.current
+    val cardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val cardElevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+
+    val content: @Composable ColumnScope.() -> Unit = {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -254,5 +258,27 @@ fun ContactRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Str
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+
+    if (onClick != null) {
+        Card(
+            onClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = cardColors,
+            elevation = cardElevation,
+            shape = cardShape,
+            content = content
+        )
+    } else {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = cardColors,
+            elevation = cardElevation,
+            shape = cardShape,
+            content = content
+        )
     }
 }

@@ -15,12 +15,14 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,15 +33,29 @@ import androidx.navigation.NavController
 fun ServiceDetailsScreen(navController: NavController, service: Service) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val documents = remember(service.id) { service.documentsEn.zip(service.documentsGu) }
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val iconBrush = remember(primaryContainer) {
+        Brush.linearGradient(
+            colors = listOf(
+                primaryContainer,
+                primaryContainer.copy(alpha = 0.5f)
+            )
+        )
+    }
 
     SystemBarsColorEffect(backgroundColor = Color(0xFFF8F9FE))
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Service Details", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.testTag("service_details_back_button")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -47,7 +63,7 @@ fun ServiceDetailsScreen(navController: NavController, service: Service) {
                     IconButton(onClick = {
                         val shareIntent = Intent().apply {
                             action = Intent.ACTION_SEND
-                            val docsText = service.documentsEn.zip(service.documentsGu).joinToString("\n") { (en, gu) -> "- $en / $gu" }
+                            val docsText = documents.joinToString("\n") { (en, gu) -> "- $en / $gu" }
                             putExtra(Intent.EXTRA_TEXT, "Check out this service: ${service.titleEn} / ${service.titleGu}\n\nRequired Documents:\n$docsText\n\nProvided by Jay Computer.")
                             type = "text/plain"
                         }
@@ -76,16 +92,8 @@ fun ServiceDetailsScreen(navController: NavController, service: Service) {
                 Box(
                     modifier = Modifier
                         .size(80.dp)
-                        .sharedElementModifier("icon_${service.id}")
                         .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                )
-                            )
-                        ),
+                        .background(iconBrush),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -169,7 +177,7 @@ fun ServiceDetailsScreen(navController: NavController, service: Service) {
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    service.documentsEn.zip(service.documentsGu).forEach { (docEn, docGu) ->
+                    documents.forEach { (docEn, docGu) ->
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -194,11 +202,11 @@ fun ServiceDetailsScreen(navController: NavController, service: Service) {
                     }
                 }
             }
-            
+
             // Bottom Action
             Button(
                 onClick = { openWhatsApp(context, "I would like to apply for the ${service.titleEn} service.") },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp).testTag("apply_whatsapp_button"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
             ) {
@@ -206,7 +214,7 @@ fun ServiceDetailsScreen(navController: NavController, service: Service) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Apply via WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

@@ -2,107 +2,101 @@ package com.example
 
 import android.content.Context
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
+import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavController) {
     val context = LocalContext.current
     val view = LocalView.current
-    var isLoading by rememberSaveable { mutableStateOf(true) }
-
-    LaunchedEffect(Unit) {
-        if (isLoading) {
-            
-            isLoading = false
-        }
-    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    val isScrolled = scrollBehavior.state.overlappedFraction > 0.01f
+    val isScrolled by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
+    }
     val elevation by animateDpAsState(
-        targetValue = if (isScrolled) 8.dp else 0.dp,
+        targetValue = if (isScrolled) 6.dp else 0.dp,
         label = "TopAppBarElevation"
     )
 
     val topBarColor = if (isScrolled) MaterialTheme.colorScheme.surface else Color(0xFFF8F9FE)
     SystemBarsColorEffect(backgroundColor = topBarColor)
 
-    // A subtle, premium background layered behind everything
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FE))) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
+    val popularServices = remember { ServicesData.services.filter { it.popular }.take(6) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8F9FE))
+            .drawWithCache {
+                val topRightBrush = Brush.radialGradient(
                     colors = listOf(Color(0xFFE8EAF6), Color(0x00E8EAF6)),
                     center = Offset(size.width, 0f),
                     radius = size.width * 0.8f
-                ),
-                radius = size.width * 0.8f,
-                center = Offset(size.width, 0f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
+                )
+                val midLeftBrush = Brush.radialGradient(
                     colors = listOf(Color(0xFFEDE7F6).copy(alpha = 0.5f), Color(0x00EDE7F6)),
                     center = Offset(0f, size.height * 0.3f),
                     radius = size.width * 0.6f
-                ),
-                radius = size.width * 0.6f,
-                center = Offset(0f, size.height * 0.3f)
-            )
-        }
-
+                )
+                onDrawBehind {
+                    drawCircle(
+                        brush = topRightBrush,
+                        radius = size.width * 0.8f,
+                        center = Offset(size.width, 0f)
+                    )
+                    drawCircle(
+                        brush = midLeftBrush,
+                        radius = size.width * 0.6f,
+                        center = Offset(0f, size.height * 0.3f)
+                    )
+                }
+            }
+    ) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -136,10 +130,18 @@ fun HomeScreen(navController: NavController) {
                         scrolledContainerColor = MaterialTheme.colorScheme.surface
                     ),
                     actions = {
-                        IconButton(onClick = { navController.navigate("services") }) {
+                        IconButton(
+                            onClick = { navigateToTab(navController, ROUTE_SERVICES) },
+                            modifier = Modifier.testTag("home_search_button")
+                        ) {
                             Icon(Icons.Default.Search, contentDescription = "Search")
                         }
-                        IconButton(onClick = { android.widget.Toast.makeText(context, "No new notifications", android.widget.Toast.LENGTH_SHORT).show() }) {
+                        IconButton(
+                            onClick = {
+                                Toast.makeText(context, "No new notifications", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.testTag("home_notifications_button")
+                        ) {
                             Icon(Icons.Default.Notifications, contentDescription = "Notifications")
                         }
                     },
@@ -153,51 +155,49 @@ fun HomeScreen(navController: NavController) {
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                item {
-                        HeroSection(context = context, navController = navController)
+                item(key = "hero_section", contentType = "hero") {
+                    HeroSection(context = context, navController = navController)
                 }
 
-                item {
-                        TrustStrip()
+                item(key = "trust_strip", contentType = "trust") {
+                    TrustStrip()
                 }
 
-                item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                item(key = "popular_header", contentType = "header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Popular Services",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        TextButton(
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                                navigateToTab(navController, ROUTE_SERVICES)
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.testTag("view_all_services_button")
                         ) {
-                            Text(
-                                "Popular Services",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            TextButton(
-                                onClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                                    navController.navigate("services")
-                                },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Text("View All", fontWeight = FontWeight.Bold)
-                            }
+                            Text("View All", fontWeight = FontWeight.Bold)
                         }
+                    }
                 }
 
-                val popularServices = ServicesData.services.filter { it.popular }.take(6)
-
-                if (isLoading) {
-                    items(6) {
-                        ShimmerServiceListItem()
-                    }
-                } else {
-                    itemsIndexed(popularServices) { index, service ->
-                            PremiumServiceCard(service) {
-                                navController.navigate("service_details/${service.id}")
-                            }
+                items(
+                    items = popularServices,
+                    key = { it.id },
+                    contentType = { "popular_service" }
+                ) { service ->
+                    PremiumServiceCard(service) {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        navController.navigate("service_details/${service.id}")
                     }
                 }
             }
@@ -207,50 +207,52 @@ fun HomeScreen(navController: NavController) {
 
 @Composable
 fun HeroSection(context: Context, navController: NavController) {
+    val view = LocalView.current
+    val heroGradient = remember {
+        Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF5E35B1), // Deep Purple 600
+                Color(0xFF3949AB)  // Indigo 600
+            )
+        )
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF5E35B1), // Deep Purple 600
-                                Color(0xFF3949AB)  // Indigo 600
+                    .background(heroGradient)
+                    .drawWithCache {
+                        val path = Path().apply {
+                            moveTo(0f, size.height * 0.6f)
+                            quadraticTo(size.width * 0.5f, size.height * 0.8f, size.width, size.height * 0.3f)
+                        }
+                        val stroke = Stroke(width = 4f)
+                        onDrawBehind {
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.06f),
+                                radius = size.width * 0.5f,
+                                center = Offset(size.width * 0.85f, -size.height * 0.1f)
                             )
-                        )
-                    )
-            ) {
-                // Abstract Background Graphics
-                androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.06f),
-                        radius = size.width * 0.5f,
-                        center = Offset(size.width * 0.85f, -size.height * 0.1f)
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.04f),
-                        radius = size.width * 0.35f,
-                        center = Offset(size.width * 0.1f, size.height * 0.9f)
-                    )
-                    
-                    // Curved lines
-                    val path = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(0f, size.height * 0.6f)
-                        quadraticTo(size.width * 0.5f, size.height * 0.8f, size.width, size.height * 0.3f)
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.04f),
+                                radius = size.width * 0.35f,
+                                center = Offset(size.width * 0.1f, size.height * 0.9f)
+                            )
+                            drawPath(
+                                path = path,
+                                color = Color.White.copy(alpha = 0.1f),
+                                style = stroke
+                            )
+                        }
                     }
-                    drawPath(
-                        path = path,
-                        color = Color.White.copy(alpha = 0.1f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
-                    )
-                }
-
+            ) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Surface(
                         color = Color.White.copy(alpha = 0.2f),
@@ -264,9 +266,9 @@ fun HeroSection(context: Context, navController: NavController) {
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.height(16.dp))
-                    
+
                     Text(
                         text = "All Government Services,\nUnder One Roof",
                         style = MaterialTheme.typography.headlineSmall,
@@ -274,39 +276,45 @@ fun HeroSection(context: Context, navController: NavController) {
                         color = Color.White,
                         lineHeight = 32.sp
                     )
-                    
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    
+
                     Text(
                         text = "Fast, secure, and hassle-free document processing for you and your business.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.85f),
                         lineHeight = 20.sp
                     )
-                    
+
                     Spacer(modifier = Modifier.height(24.dp))
-                    
+
                     Button(
-                        onClick = { navController.navigate("services") },
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                            navigateToTab(navController, ROUTE_SERVICES)
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
                             contentColor = Color(0xFF4527A0)
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                        modifier = Modifier.bounceClick { navController.navigate("services") }
+                        modifier = Modifier.testTag("explore_services_button")
                     ) {
                         Text("Explore Services", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
-        // Compact Quick Actions below hero
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -381,10 +389,21 @@ fun TrustItem(icon: ImageVector, value: String, label: String) {
 
 @Composable
 fun PremiumServiceCard(service: Service, onClick: () -> Unit) {
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val iconBrush = remember(primaryContainer) {
+        Brush.linearGradient(
+            colors = listOf(
+                primaryContainer,
+                primaryContainer.copy(alpha = 0.5f)
+            )
+        )
+    }
+
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .bounceClick { onClick() },
+            .testTag("popular_service_${service.id}"),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = RoundedCornerShape(20.dp)
@@ -396,16 +415,8 @@ fun PremiumServiceCard(service: Service, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(54.dp)
-                    .sharedElementModifier("icon_${service.id}")
                     .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                            )
-                        )
-                    ),
+                    .background(iconBrush),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -417,44 +428,41 @@ fun PremiumServiceCard(service: Service, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Column {
-                    Text(
-                        text = service.titleEn,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = service.titleGu,
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = service.titleEn,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = service.titleGu,
+                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "${service.categoryEn} • ${service.categoryGu}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "${service.categoryEn} • ${service.categoryGu}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .size(32.dp)

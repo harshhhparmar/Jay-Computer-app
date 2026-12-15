@@ -1,9 +1,7 @@
 package com.example
 
+import android.app.Activity
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,24 +23,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.launch
-import android.app.Activity
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.launch
 
 @Composable
 fun SystemBarsColorEffect(backgroundColor: Color) {
     val view = LocalView.current
+    val isLightBackground = backgroundColor.luminance() > 0.5f
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            val isLightBackground = backgroundColor.luminance() > 0.5f
+        LaunchedEffect(view, isLightBackground) {
+            val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = isLightBackground
             controller.isAppearanceLightNavigationBars = isLightBackground
@@ -82,14 +78,14 @@ fun Modifier.bounceClick(onClick: () -> Unit): Modifier {
         animationSpec = tween(durationMillis = 150),
         label = "scale"
     )
-    
+
     val view = LocalView.current
     LaunchedEffect(isPressed) {
         if (isPressed) {
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         }
     }
-    
+
     return this
         .graphicsLayer {
             scaleX = scale
@@ -126,25 +122,5 @@ fun Modifier.shimmerEffect(): Modifier = composed {
         )
     ).onGloballyPositioned {
         size = it.size
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-fun Modifier.sharedElementModifier(key: String): Modifier = this
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-fun Modifier.sharedBoundsModifier(key: String): Modifier = composed {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    
-    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = key),
-                animatedVisibilityScope = animatedVisibilityScope
-            )
-        }
-    } else {
-        Modifier
     }
 }
